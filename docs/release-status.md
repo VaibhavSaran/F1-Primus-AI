@@ -1,7 +1,7 @@
 # Release status and remaining work
 
 Data scope through November 8, 2026. Public-access and data-repair review November 10, 2026;
-Kaggle publication verified November 11, 2026,
+F1 Kaggle publication rechecked and weather update verified November 15, 2026,
 America/Chicago.
 
 ## Hosted application
@@ -27,17 +27,24 @@ playback, session weather charts and race-control messages on the custom domain.
 ## Kaggle
 
 The [F1 Weather Dataset](https://www.kaggle.com/datasets/vaibhavsaran/circuit-window-hourly-weather-2020-2026)
-is ready with 8,660 hourly observations across 150 event windows. Mexico adds
-57 observations. The downloaded published CSV matches the staged SHA256 and
-row counts. Sao Paulo independent ERA5 is pending publication, with the next
-collector retry boundary at November 14 UTC. FastF1 session weather is already
-present for both weekends.
+is ready with 8,717 hourly observations across 151 event windows. Mexico and
+Sao Paulo each contain 57 observations. All downloadable data/documentation
+payloads and the checksum manifest were downloaded and verified on November 15;
+CSV/Parquet row counts and preservation of the previous 8,660 rows passed.
+No weather tasks remain pending within the collected scope through November 8.
+FastF1 session weather is also present for both weekends. This independent weather
+update changes the local weather archive and Kaggle weather dataset; the active
+GCP release and embedded weather copies in the existing F1 bundles are unchanged.
 
 The [Primus F1 Race and Telemetry Dataset](https://www.kaggle.com/datasets/vaibhavsaran/primus-f1-race-and-telemetry-2020-2026)
 has Version 4 published and verified. The 2026 bundle is `v4-20261111`, with
 100 sessions and 59,224 lap records through the November 8 weekend. It includes
 the repaired Mexico Race streams and refreshed Sao Paulo Race. The web uploader
 retained the unchanged 2020–2025 files and existing cover image.
+
+On November 15, the published index and 2026 manifest were downloaded again and
+matched the previously verified release hashes. This is upload/release completeness,
+not a claim of gap-free telemetry or a completed 2026 season.
 
 The downloaded manifest, catalogue and publication index match local hashes.
 SQLite integrity and foreign keys pass. Mexico has 132 measured weather

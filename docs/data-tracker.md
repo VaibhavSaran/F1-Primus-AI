@@ -1,5 +1,29 @@
 # Data tracker
 
+Remote release locations, verification hashes, local cleanup scope and restoration
+instructions are maintained in [remote-data-inventory.md](remote-data-inventory.md).
+
+## November 15 weather publication
+
+The separate Kaggle weather dataset now contains **8,717 hourly ERA5 observations
+across 151 collected event windows**, through the November 8 Sao Paulo weekend.
+Sao Paulo adds 57 observations after the provider publication margin elapsed;
+Mexico retains 57. All earlier observation values are unchanged. No weather
+collection tasks remain pending within this collected scope. Later weekends
+are outside the release; this is regional reanalysis, not issued forecasts.
+
+All seven data/documentation payload SHA256 hashes and the checksum manifest were
+downloaded from Kaggle and verified, along with CSV/Parquet row counts, unique keys,
+series coverage and preservation of previous rows. Kaggle manages the cover image
+separately, so it is excluded from the downloadable-payload checksum manifest.
+
+The F1 dataset remains Version 4: its published seven-year index and 2026 manifest
+were downloaded again and match the previously verified release. It covers 749
+pinned sessions across 2020–2026, including all 100 eligible 2026 sessions through
+November 8. Existing partial-coverage flags remain. The latest independent weather
+is in the separate weather dataset; this update does not rebuild the F1 bundles
+or activate a new GCP serving release.
+
 ## November 11 Kaggle publication
 
 F1 Kaggle Version 4 is published, using the `v4-20261111` 2026 release. It

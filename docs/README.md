@@ -30,6 +30,8 @@ runs. Other candidates depend on their eligible fitted artifacts and inputs.
 
 ## Data and collection
 
+- [Remote data inventory, local cleanup and restoration](remote-data-inventory.md)
+
 - [Dated data tracker](data-tracker.md) and [upcoming collection calendar](data-refresh-calendar.md).
 - [Archive design/contracts](data-archive.md): schema, source retention, coverage and publication.
 - [Collection guide](data-collection-2020-2026.md): notebooks, resumability and offline status refresh.
