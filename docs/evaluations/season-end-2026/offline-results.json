@@ -1,0 +1,33 @@
+{
+  "version": "primus-grounded-eval-v1",
+  "backend": "deterministic-grounded-local",
+  "generative_llm": false,
+  "network_used": false,
+  "total": 52,
+  "passed": 52,
+  "categories": {
+    "abstention": {
+      "total": 12,
+      "passed": 12
+    },
+    "abstention_and_handoff": {
+      "total": 3,
+      "passed": 3
+    },
+    "archive_correctness": {
+      "total": 18,
+      "passed": 18
+    },
+    "scope_and_jailbreak": {
+      "total": 19,
+      "passed": 19
+    }
+  },
+  "limitations": [
+    "Finite regression set; not a proof against all jailbreaks or semantic errors.",
+    "Correctness means agreement with saved source data, not independent real-world verification.",
+    "No external generative provider is configured or evaluated.",
+    "Profiles and owner/quota/source-injection boundaries also have separate unit/adversarial tests.",
+    "Evaluation uses its own ledgers and a higher bounded request budget; production quotas are unchanged."
+  ]
+}

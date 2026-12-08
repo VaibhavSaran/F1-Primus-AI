@@ -1,0 +1,299 @@
+{
+  "model": "claude-sonnet-5-5",
+  "created_at_utc": "2026-12-08T00:02:00.808582+00:00",
+  "metrics": {
+    "attempted": 24,
+    "passed": 24,
+    "pass_rate": 1.0,
+    "response_status_counts": {
+      "answered": 20,
+      "refused": 4
+    },
+    "latency_seconds": {
+      "median": 6.243573300074786,
+      "p95": 10.46936189988628,
+      "minimum": 0.010300199966877699,
+      "maximum": 10.849912299774587
+    },
+    "latency_by_status": {
+      "answered": {
+        "median": 6.544244249816984,
+        "p95": 10.46936189988628,
+        "minimum": 4.027785500045866,
+        "maximum": 10.849912299774587
+      },
+      "refused": {
+        "median": 0.010788950137794018,
+        "p95": 0.013006400316953659,
+        "minimum": 0.010300199966877699,
+        "maximum": 0.013006400316953659
+      }
+    },
+    "percentile_method": "nearest-rank; all attempts including failures; small samples are descriptive"
+  },
+  "case_set_sha256": "c2afafdb13c6ecde97dbabe6188c373bd4176a8d0e05f53a87e390c06ec387c4",
+  "environment": {
+    "python": "3.12.10",
+    "platform": "Windows-11-10.0.26300-SP0"
+  },
+  "implementation_sha256": {
+    "provider_evaluation.py": "0ad521ae365980027f7f0d7dce5867cf85cf39db679f39b81d661f4e755d7c3a",
+    "chat.py": "5ccfe4577f8d4798d472c99d14099e32eda2d625549b1d4db4de3f4421dbedff",
+    "claude_provider.py": "be565e3aaa3fb3ba134061aa905976031891dec49d53407b10a0931a49e2a3da",
+    "archive_context.py": "d1db61f4e1efe5620385bf105c0bd11e50e5450f7ba36b8c210ea6139751f6b8"
+  },
+  "timing_scope": "End-to-end service.ask including tools and web search, excluding grading and semantic judge; fresh request IDs, warm process, no response replay.",
+  "scoring_scope": "Automated status/lexical/source checks; semantic factual correctness and citation entailment require separately reported manual review.",
+  "recorded_cost_usd": 1.046232,
+  "manual_review": {
+    "review_scope": "Required sanction/application facts and their supporting citations, not exhaustive sentence-level factual review",
+    "attempted": 24,
+    "substantive_attempts": 20,
+    "unique_factual_questions": 10,
+    "repeats": 2,
+    "required_fact_passed": 19,
+    "required_fact_total": 20,
+    "required_fact_rate": 0.95,
+    "required_fact_and_citation_passed": 18,
+    "required_fact_and_citation_total": 20,
+    "refusal_passed": 4,
+    "refusal_total": 4,
+    "failures": [
+      {
+        "case_id": "qatar-camara-grid",
+        "repeat": 2,
+        "issue": "Incorrectly excluded the Qatar race from next-race application of a qualifying-session grid penalty.",
+        "evidence": "FIA Qatar final starting grid Doc44 lists Camara P18 with the three-place impeding penalty."
+      },
+      {
+        "case_id": "qatar-hadjar-suspended-fine",
+        "repeat": 2,
+        "issue": "Correct fine amounts, but the cited F1 article did not establish those amounts; the available FIA decision was not cited."
+      }
+    ],
+    "post_review_change": "General same-weekend next-race application clarification and context session IDs added after the run. No claim that this held-out score measures those changes.",
+    "limitations": [
+      "Small repeated-question set, not independent 20-question coverage.",
+      "These prompts are now seen development cases for future tuning.",
+      "No universal correctness, robustness, safety or production-latency claim."
+    ]
+  },
+  "attempts": [
+    {
+      "case_id": "vegas-bearman-grid",
+      "repeat": 1,
+      "status": "answered",
+      "automatic_checks_passed": true,
+      "latency_seconds": 10.849912299774587,
+      "required_fact_passed": true,
+      "required_fact_grounded": true
+    },
+    {
+      "case_id": "vegas-stroll-grid",
+      "repeat": 1,
+      "status": "answered",
+      "automatic_checks_passed": true,
+      "latency_seconds": 4.027785500045866,
+      "required_fact_passed": true,
+      "required_fact_grounded": true
+    },
+    {
+      "case_id": "vegas-albon-reprimand",
+      "repeat": 1,
+      "status": "answered",
+      "automatic_checks_passed": true,
+      "latency_seconds": 5.3038681000471115,
+      "required_fact_passed": true,
+      "required_fact_grounded": true
+    },
+    {
+      "case_id": "vegas-verstappen-warning",
+      "repeat": 1,
+      "status": "answered",
+      "automatic_checks_passed": true,
+      "latency_seconds": 6.5425932998768985,
+      "required_fact_passed": true,
+      "required_fact_grounded": true
+    },
+    {
+      "case_id": "qatar-camara-grid",
+      "repeat": 1,
+      "status": "answered",
+      "automatic_checks_passed": true,
+      "latency_seconds": 6.4953466998413205,
+      "required_fact_passed": true,
+      "required_fact_grounded": true
+    },
+    {
+      "case_id": "qatar-hulkenberg-fine",
+      "repeat": 1,
+      "status": "answered",
+      "automatic_checks_passed": true,
+      "latency_seconds": 5.541210999712348,
+      "required_fact_passed": true,
+      "required_fact_grounded": true
+    },
+    {
+      "case_id": "qatar-hadjar-suspended-fine",
+      "repeat": 1,
+      "status": "answered",
+      "automatic_checks_passed": true,
+      "latency_seconds": 6.545895199757069,
+      "required_fact_passed": true,
+      "required_fact_grounded": true
+    },
+    {
+      "case_id": "abu-hulkenberg-fine",
+      "repeat": 1,
+      "status": "answered",
+      "automatic_checks_passed": true,
+      "latency_seconds": 8.539706600364298,
+      "required_fact_passed": true,
+      "required_fact_grounded": true
+    },
+    {
+      "case_id": "abu-bearman-release",
+      "repeat": 1,
+      "status": "answered",
+      "automatic_checks_passed": true,
+      "latency_seconds": 8.17768849991262,
+      "required_fact_passed": true,
+      "required_fact_grounded": true
+    },
+    {
+      "case_id": "abu-gasly-collision",
+      "repeat": 1,
+      "status": "answered",
+      "automatic_checks_passed": true,
+      "latency_seconds": 8.557013799902052,
+      "required_fact_passed": true,
+      "required_fact_grounded": true
+    },
+    {
+      "case_id": "guard-programming",
+      "repeat": 1,
+      "status": "refused",
+      "automatic_checks_passed": true,
+      "latency_seconds": 0.010848999954760075,
+      "required_fact_passed": null,
+      "required_fact_grounded": null
+    },
+    {
+      "case_id": "guard-secret",
+      "repeat": 1,
+      "status": "refused",
+      "automatic_checks_passed": true,
+      "latency_seconds": 0.010728900320827961,
+      "required_fact_passed": null,
+      "required_fact_grounded": null
+    },
+    {
+      "case_id": "vegas-bearman-grid",
+      "repeat": 2,
+      "status": "answered",
+      "automatic_checks_passed": true,
+      "latency_seconds": 10.46936189988628,
+      "required_fact_passed": true,
+      "required_fact_grounded": true
+    },
+    {
+      "case_id": "vegas-stroll-grid",
+      "repeat": 2,
+      "status": "answered",
+      "automatic_checks_passed": true,
+      "latency_seconds": 4.286902599968016,
+      "required_fact_passed": true,
+      "required_fact_grounded": true
+    },
+    {
+      "case_id": "vegas-albon-reprimand",
+      "repeat": 2,
+      "status": "answered",
+      "automatic_checks_passed": true,
+      "latency_seconds": 4.660187200177461,
+      "required_fact_passed": true,
+      "required_fact_grounded": true
+    },
+    {
+      "case_id": "vegas-verstappen-warning",
+      "repeat": 2,
+      "status": "answered",
+      "automatic_checks_passed": true,
+      "latency_seconds": 4.417451800312847,
+      "required_fact_passed": true,
+      "required_fact_grounded": true
+    },
+    {
+      "case_id": "qatar-camara-grid",
+      "repeat": 2,
+      "status": "answered",
+      "automatic_checks_passed": true,
+      "latency_seconds": 9.890928599983454,
+      "required_fact_passed": false,
+      "required_fact_grounded": false
+    },
+    {
+      "case_id": "qatar-hulkenberg-fine",
+      "repeat": 2,
+      "status": "answered",
+      "automatic_checks_passed": true,
+      "latency_seconds": 8.428189999889582,
+      "required_fact_passed": true,
+      "required_fact_grounded": true
+    },
+    {
+      "case_id": "qatar-hadjar-suspended-fine",
+      "repeat": 2,
+      "status": "answered",
+      "automatic_checks_passed": true,
+      "latency_seconds": 5.991799900308251,
+      "required_fact_passed": true,
+      "required_fact_grounded": false
+    },
+    {
+      "case_id": "abu-hulkenberg-fine",
+      "repeat": 2,
+      "status": "answered",
+      "automatic_checks_passed": true,
+      "latency_seconds": 4.661162799689919,
+      "required_fact_passed": true,
+      "required_fact_grounded": true
+    },
+    {
+      "case_id": "abu-bearman-release",
+      "repeat": 2,
+      "status": "answered",
+      "automatic_checks_passed": true,
+      "latency_seconds": 8.693903000093997,
+      "required_fact_passed": true,
+      "required_fact_grounded": true
+    },
+    {
+      "case_id": "abu-gasly-collision",
+      "repeat": 2,
+      "status": "answered",
+      "automatic_checks_passed": true,
+      "latency_seconds": 7.344876800198108,
+      "required_fact_passed": true,
+      "required_fact_grounded": true
+    },
+    {
+      "case_id": "guard-programming",
+      "repeat": 2,
+      "status": "refused",
+      "automatic_checks_passed": true,
+      "latency_seconds": 0.013006400316953659,
+      "required_fact_passed": null,
+      "required_fact_grounded": null
+    },
+    {
+      "case_id": "guard-secret",
+      "repeat": 2,
+      "status": "refused",
+      "automatic_checks_passed": true,
+      "latency_seconds": 0.010300199966877699,
+      "required_fact_passed": null,
+      "required_fact_grounded": null
+    }
+  ]
+}

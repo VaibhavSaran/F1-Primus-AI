@@ -47,6 +47,41 @@ def seed(**changes):
         cause_qualification='stated', source_sha256=None, **changes)
 
 
+def test_sporting_decision_preserves_penalty_revision_and_timing(tmp_path):
+    store = context_store(tmp_path)
+    record = seed()
+    record.update(evidence_kind='official_decision', status='imposed',
+        penalty={'kind': 'grid_places', 'value': 5}, document_ref='Document 42',
+        effective_at='2026-11-01T18:00:00Z', supersedes_record_id='a' * 64)
+    assert store.import_records([record]) == 1
+    saved = store.read()[0]
+    assert saved['penalty'] == {'kind': 'grid_places', 'value': 5}
+    assert saved['document_ref'] == 'Document 42'
+    assert saved['supersedes_record_id'] == 'a' * 64
+    assert saved['effective_at'] == '2026-11-01T18:00:00Z'
+    assert store.read(as_of='2026-10-30T23:59:59Z') == []
+
+
+@pytest.mark.parametrize('changes', [
+    {'penalty': {'kind': 'grid_places', 'value': -1}},
+    {'penalty': {'kind': 'grid_places', 'value': 2.5}},
+    {'penalty': {'kind': 'time_seconds', 'value': float('nan')}},
+    {'penalty': {'kind': 'time_seconds', 'value': True}},
+    {'penalty': {'kind': 'invented', 'value': 5}},
+    {'penalty': {'kind': 'grid_places'}},
+    {'penalty': {'kind': 'grid_places', 'value': 5}, 'evidence_kind': 'reported_context', 'assertion_kind': 'report'},
+    {'effective_at': '2026-11-01T18:00:00'},
+    {'supersedes_record_id': '../other-record'},
+])
+def test_invalid_sporting_fields_are_rejected_atomically(tmp_path, changes):
+    store = context_store(tmp_path)
+    invalid = seed()
+    invalid.update(changes)
+    with pytest.raises(ValueError):
+        store.import_records([seed(), invalid])
+    assert store.read() == []
+
+
 def test_sqlite_idempotence_provenance_cutoff_and_no_read_initialization(tmp_path):
     store = context_store(tmp_path)
     assert store.read() == []

@@ -781,7 +781,7 @@ def ask_f1():
             st.markdown(safe_markdown(record['text']))
             local=False
             for citation in record.get('citations',[]):
-                if citation.get('kind')=='web':
+                if citation.get('kind')=='web' or citation.get('url'):
                     url=vetted_url(citation.get('url'))
                     if url:
                         label=citation.get('title') or 'Web source'

@@ -7,6 +7,7 @@ from contextlib import closing
 from datetime import datetime, time, timezone
 from hashlib import sha256
 import json
+import math
 from pathlib import Path
 import re
 import sqlite3
@@ -113,10 +114,30 @@ class EventContextStore:
             for field, allowed in (
                 ('assertion_kind', {'fact', 'report'}),
                 ('cause_qualification', {'stated', 'reported', 'unknown'}),
-                ('evidence_kind', {'official_statement', 'reported_context', 'cancellation', 'archive_result'}),
+                ('evidence_kind', {'official_decision', 'official_statement', 'reported_context', 'cancellation', 'archive_result'}),
             ):
                 if record.get(field) not in allowed:
                     raise ValueError('Invalid context field: ' + field)
+            if record.get('effective_at') is not None:
+                _utc(record['effective_at'])
+            if record.get('supersedes_record_id') is not None and not re.fullmatch(
+                    '[0-9a-f]{64}', str(record['supersedes_record_id'])):
+                raise ValueError('Invalid supersedes_record_id')
+            if record.get('penalty') is not None:
+                penalty = record['penalty']
+                if record['evidence_kind'] != 'official_decision' or record['assertion_kind'] != 'fact':
+                    raise ValueError('Structured penalties require an official decision')
+                if not isinstance(penalty, dict) or penalty.get('kind') not in {
+                        'grid_places', 'time_seconds', 'drive_through', 'stop_go',
+                        'pit_lane_start', 'disqualification', 'reprimand', 'penalty_points', 'fine'}:
+                    raise ValueError('Invalid penalty kind')
+                value = penalty.get('value')
+                numeric = penalty['kind'] in {'grid_places', 'time_seconds', 'stop_go', 'penalty_points', 'fine'}
+                if numeric or value is not None:
+                    if type(value) not in (int, float) or not math.isfinite(value) or value < 0:
+                        raise ValueError('Invalid penalty value')
+                    if penalty['kind'] in {'grid_places', 'penalty_points'} and value != int(value):
+                        raise ValueError('Penalty places/points must be integers')
             source_hash = record.get('source_sha256')
             if source_hash is not None and not re.fullmatch('[0-9a-f]{64}', source_hash):
                 raise ValueError('source_sha256 must be a lowercase SHA256 or null')

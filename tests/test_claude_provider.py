@@ -3,6 +3,31 @@ import pytest
 from agents.claude_provider import ClaudeProvider, ProviderLimits, vetted_url
 
 
+def test_forum_posts_are_not_vetted_publisher_reporting():
+    assert vetted_url('https://forums.autosport.com/topic/test') is None
+
+
+def test_curated_records_have_individual_clickable_citations():
+    client=Client([
+        reply([{'type':'tool_use','id':'ctx','name':'catalog',
+            'input':{'season':'2026','race':'Abu Dhabi','kind':'context'}}],'tool_use'),
+        reply([{'type':'text','text':'Sky Sports reported the team position. [L2]'}])])
+    records=[dict(record_id='decision',summary='Official decision',publisher='FIA',
+        url='https://www.fia.com/decision.pdf'),
+        dict(record_id='report',summary='Team reaction',publisher='Sky Sports',
+        url='https://www.skysports.com/f1/news/report')]
+    result=ClaudeProvider(client=client).answer('What did F1 media report?',
+        context={},conversation=(),execute=lambda *a:{'rows':[{'event_id':'2026:23','records':records}]},
+        checkpoint=lambda **kw:None)
+    assert result['status']=='answered'
+    assert len(result['citations'])==1
+    assert result['citations'][0]['reference']=='report'
+    assert result['citations'][0]['url']=='https://www.skysports.com/f1/news/report'
+    assert result['citations'][0]['source_type']=='media'
+    assert len(result['tool_trace'])==1
+    assert result['tool_trace'][0]['tool']=='catalog'
+
+
 def reply(content, stop='end_turn'):
     return SimpleNamespace(content=content, stop_reason=stop,
         usage=SimpleNamespace(input_tokens=100, output_tokens=50, server_tool_use=None))
@@ -61,7 +86,7 @@ def test_trusted_media_search_has_distinct_source_labels():
         execute=lambda *a:None,checkpoint=lambda **kw:None)
     assert result['status']=='answered'
     assert result['citations'][0]['source_type']=='media'
-    assert 'autosport.com' in client.calls[0]['tools'][-1]['allowed_domains']
+    assert 'www.autosport.com' in client.calls[0]['tools'][-1]['allowed_domains']
     assert vetted_url('https://autosport.com.evil.test/report') is None
 
 
@@ -114,7 +139,8 @@ def test_search_excludes_domains_blocked_by_provider_crawler():
     ClaudeProvider(client=client).answer('F1 regulations news?',context={},conversation=(),
         execute=lambda *a:None,checkpoint=lambda **kw:None)
     domains=client.calls[0]['tools'][-1]['allowed_domains']
-    assert 'autosport.com' in domains
+    assert 'www.autosport.com' in domains
+    assert 'autosport.com' not in domains
     assert 'bbc.com' not in domains and 'bbc.co.uk' not in domains
 
 

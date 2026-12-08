@@ -6,31 +6,16 @@ knowledge; old event dates do not imply the archive knew the facts then.
 """
 from datetime import datetime, timezone
 import re
-from urllib.parse import urlsplit
 
 import pandas as pd
 
 from data.archive.event_context import classify_outcome
+from data.public_sources import citation_url
 from data.profiles import build_profiles, _time
 
 
 def text(value, limit=180):
     return re.sub(r'[<>\[\]`\r\n]', '', str(value or ''))[:limit]
-
-
-def citation_url(value):
-    """Display vetted public publisher links; never return local paths or secrets."""
-    try:
-        url = urlsplit(str(value or ''))
-        host = url.hostname or ''
-        if (url.scheme == 'https' and url.port in (None, 443) and not re.search(r'[\s<>"\x27]', str(value))
-                and not url.username and not url.password and not url.query
-                and not url.fragment and (host in {'fia.com', 'formula1.com', 'pirelli.com'}
-                or host.endswith(('.fia.com', '.formula1.com', '.pirelli.com')))):
-            return url.geturl()[:1200]
-    except ValueError:
-        pass
-    return None
 
 
 class ArchiveContext:
@@ -134,7 +119,10 @@ class ArchiveContext:
                 return None
             return dict(reference=session_id, records=[dict({k: r.get(k) for k in
                 ('record_id', 'summary', 'publisher', 'url', 'status', 'raw_status', 'driver_id',
-                 'evidence_kind', 'cause_qualification', 'known_at')}, url=citation_url(r.get('url')))
+                   'evidence_kind', 'assertion_kind', 'cause_qualification', 'known_at',
+                   'penalty', 'document_ref', 'effective_at', 'supersedes_record_id',
+                   'published_at', 'retrieved_at', 'application_scope', 'decision_text',
+                   'review_status', 'driver_name')}, url=citation_url(r.get('url')))
                  for r in records[:6]])
         if meta is None:
             return None

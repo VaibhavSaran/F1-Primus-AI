@@ -22,6 +22,7 @@ import zipfile
 import pyarrow as pa
 import pyarrow.compute as pc
 import pyarrow.parquet as pq
+from data.public_sources import citation_url
 
 COHORT = '87cf0ea1a028ed7d738409699e472741e251a9a4b3c952176fb73fab02535c83'
 SOURCE_FIELDS = ('source_id', 'provider', 'endpoint_kind', 'payload_sha256',
@@ -225,8 +226,13 @@ def _catalogue(f1_root, weather_root, context_root, target, sessions, weather, y
                     allowed = ('event_id', 'session_id', 'version_id', 'driver_id', 'status',
                         'known_at', 'published_at', 'publisher', 'summary', 'assertion_kind',
                         'confidence', 'cause_qualification', 'evidence_kind', 'raw_status',
-                        'original_normalized_status', 'classified_position_raw', 'laps_completed')
+                        'original_normalized_status', 'classified_position_raw', 'laps_completed',
+                        'penalty', 'document_ref', 'effective_at', 'supersedes_record_id',
+                        'source_sha256', 'retrieved_at', 'decision_text', 'application_scope',
+                        'review_status', 'driver_name')
                     clean = {k: value[k] for k in allowed if k in value}
+                    if citation_url(value.get('url')):
+                        clean['url'] = citation_url(value['url'])
                     clean['known_at'] = record['known_at']
                     if clean.get('version_id') and clean['version_id'] not in versions:
                         continue
@@ -268,7 +274,7 @@ def _documents(root, year, summary):
 
 Status: PREPARED LOCALLY, NOT PUBLISHED. Redistribution rights and Kaggle owner,
 slug, licence and visibility require review. No blanket data licence is assigned.
-{f"In-progress 2026 season; event-date scope through {summary['data_through']} America/Chicago. See quality.json for pending sessions and weather." if year == 2026 else "Historical season; indexed sessions can still have partial telemetry."}
+{f"2026 collection snapshot; event-date scope through {summary['data_through']} America/Chicago. See quality.json for pending sessions and weather." if year == 2026 else "Historical season; indexed sessions can still have partial telemetry."}
 
 Open catalogue.sqlite with Python sqlite3 (no project code needed). It contains
 events/scheduled sessions, version-pinned entries/results/laps, derived v_stints
@@ -345,7 +351,7 @@ cause becomes a fact. Local archive paths, source URLs, author details and raw
 payloads were removed from context. Original source record hashes are not claimed
 to hash this transformed projection. No credentials or private notebook outputs.
 ''', encoding='utf-8')
-    _json(root / 'dataset-metadata.template.json', {'title': f'Primus F1 {year} — Sessions, Telemetry and Weather' + (f" — in progress through {summary['data_through']}" if year == 2026 else ''),
+    _json(root / 'dataset-metadata.template.json', {'title': f'Primus F1 {year} — Sessions, Telemetry and Weather' + (f" — collected through {summary['data_through']}" if year == 2026 else ''),
         'id': 'REVIEW_REQUIRED_OWNER/REVIEW_REQUIRED_SLUG', 'licenses': [],
         'description': 'Local preparation only. Rights, licence, owner and visibility unresolved; do not upload this template.',
         'keywords': ['formula-one', 'telemetry', 'weather']})
@@ -411,7 +417,7 @@ def build_year_release(f1_root, weather_root, output_root, year, through_date='2
     counts = _catalogue(f1_root, weather_root, context_root, staging / 'catalogue.sqlite', sessions, weather, year)
     summary = {'year': year, 'sessions': len(sessions),
         'strict_review_sessions': sum(bool(s.get('strict_review_subset')) for s in sessions),
-        'weather': dict(Counter(w['status'] for w in weather)), 'season_status': 'in_progress' if year == 2026 else 'historical',
+        'weather': dict(Counter(w['status'] for w in weather)), 'season_status': 'collected_snapshot' if year == 2026 else 'historical',
         'data_through': through_date if year == 2026 else f'{year}-12-31',
         'table_rows': counts, 'dense_files': len(members), 'dense_bytes': sum(r['bytes'] for r in members)}
     quality = {'summary': summary, 'sessions': [{k: s[k] for k in ('session_id', 'version_id',
@@ -616,7 +622,7 @@ Missing availability is unknown; do not infer historical knowledge from results.
 Known cancelled sessions and their references are listed separately in the index.
 Original calendar status may remain scheduled; curated_context cancellation records
 state not-held evidence. A missing publication is not a claim of acquisition failure.
-2026 is in progress. Each indexed summary declares its data-through date;
+Each indexed summary declares its collection data-through date;
 each package's quality.json records pending sessions and independent weather.
 Each yearly README/dictionary explains clocks, joins, flags and the offline notebook.
 ''', encoding='utf-8')

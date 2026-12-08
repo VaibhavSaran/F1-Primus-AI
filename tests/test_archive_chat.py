@@ -104,11 +104,58 @@ def test_context_cutoff_and_wrong_driver_cannot_inherit_event_cause(grounded, tm
     assert ask(chat, 'Why did Hamilton retire?', request_id='no-cause')['status'] == 'insufficient_data'
 
 
+def test_context_tool_preserves_official_penalty_and_revision_fields(grounded, tmp_path):
+    from data.archive.event_context import EventContextStore
+    adapter, _ = grounded
+    context = EventContextStore(tmp_path / 'decisions.sqlite3')
+    context.import_records([dict(event_id='2020:1', session_id='2020:1:R',
+        summary='Five-place grid penalty imposed by the stewards.', status='imposed',
+        publisher='FIA', url='https://www.fia.com/news/test', confidence='high',
+        retrieved_at='2026-10-31T00:00:00Z', assertion_kind='fact', cause_qualification='stated',
+        evidence_kind='official_decision', penalty={'kind':'grid_places','value':5},
+        document_ref='Document 42', effective_at='2020-07-05T12:00:00Z',
+        supersedes_record_id='a'*64,application_scope='next_race_in_which_driver_participates')])
+    adapter.context_store = context
+    result = adapter.query(event_id='2020:1',session_id='2020:1:R',
+        question='context',as_of_utc='2030-01-01T00:00:00Z')
+    assert result['records'][0]['penalty'] == {'kind':'grid_places','value':5}
+    assert result['records'][0]['document_ref'] == 'Document 42'
+    assert result['records'][0]['supersedes_record_id'] == 'a'*64
+    assert result['records'][0]['application_scope'] == 'next_race_in_which_driver_participates'
+
+
 @pytest.mark.parametrize('url', ['https://127.0.0.1/file', 'file:///secret',
     'https://www.fia.com.evil.test/x', 'https://www.fia.com/x?token=SECRET', 'https://evil.test/x'])
 def test_citations_cannot_leak_paths_secrets_or_arbitrary_urls(url):
     from agents.archive_context import citation_url
     assert citation_url(url) is None
+
+
+@pytest.mark.parametrize('url', ['https://www.autosport.com/f1/news/test/',
+    'https://www.motorsport.com/f1/news/test/', 'https://www.the-race.com/formula-1/test/',
+    'https://www.racefans.net/2026/12/07/test/', 'https://www.skysports.com/f1/news/test'])
+def test_trusted_media_context_keeps_its_source_link(url):
+    from agents.archive_context import citation_url
+    assert citation_url(url) == url
+
+
+def test_context_catalog_finds_decision_without_downloaded_session(grounded, tmp_path):
+    from data.archive.event_context import EventContextStore
+    adapter, chat = grounded
+    archive = Archive(adapter.reader.root)
+    source=archive.source('fixture','calendar',b'{}','2026-12-07T00:00:00Z')
+    archive.save_calendar([dict(event_id='2026:22',season=2026,round_number=22,
+        event_name='Qatar Grand Prix')],[],source)
+    context=EventContextStore(tmp_path/'context-catalog.sqlite3')
+    context.import_records([dict(event_id='2026:22',summary='No penalty applied for media lateness.',
+        status='no_further_action',publisher='FIA',url='https://www.fia.com/decision.pdf',
+        confidence='high',retrieved_at='2026-12-07T00:00:00Z',assertion_kind='fact',
+        cause_qualification='stated',evidence_kind='official_decision')])
+    adapter.context_store=context
+    result=chat._catalog(Principal('alice','ai_user'),
+        {'season':'2026','race':'Qatar','kind':'context'},datetime(2030,1,1,tzinfo=timezone.utc))
+    assert result['rows'][0]['event_id']=='2026:22'
+    assert result['rows'][0]['records'][0]['summary']=='No penalty applied for media lateness.'
 
 
 def test_withdrawal_can_cite_absent_driver_without_collapsing_scoped_identities(grounded, tmp_path):

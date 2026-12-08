@@ -19,6 +19,8 @@ def test_release_readme_uses_selected_2026_cutoff(tmp_path):
     text = (tmp_path / 'README.md').read_text(encoding='utf-8')
     assert '2026-11-08' in text
     assert 'Mexico race and weather are pending' not in text
+    assert 'collection snapshot' in text
+    assert 'In-progress 2026 season' not in text
     metadata = json.loads((tmp_path / 'dataset-metadata.template.json').read_text(encoding='utf-8'))
     assert '2026-11-08' in metadata['title']
 
@@ -128,7 +130,10 @@ def test_year_release_is_portable_pinned_and_immutable(tmp_path):
         db.execute('CREATE TABLE context_records(record_id TEXT,record_sha256 TEXT,event_id TEXT,known_at TEXT,canonical_record TEXT)')
         db.execute('INSERT INTO context_records VALUES (?,?,?,?,?)', ('record', 'original', '2025:1',
             '2026-11-01T00:00:00Z', json.dumps({'event_id': '2025:1', 'version_id': version,
-                'summary': 'Recorded outcome', 'archive_path': 'C:/private/archive'})))
+                'summary': 'Recorded outcome', 'archive_path': 'C:/private/archive',
+                'url': 'https://www.fia.com/test-decision.pdf',
+                'penalty': {'kind':'grid_places','value':5}, 'document_ref':'Document 42',
+                'effective_at':'2025-10-26T20:00:00Z', 'source_sha256':'a'*64})))
     before = hashlib.sha256(archive.db_path.read_bytes()).hexdigest()
     root = build_year_release(archive.root, weather.root, tmp_path / 'releases', 2025,
                               cohort_path=pinned, context_root=context)
@@ -140,6 +145,9 @@ def test_year_release_is_portable_pinned_and_immutable(tmp_path):
         clean_context = json.loads(db.execute('SELECT canonical_record FROM curated_context').fetchone()[0])
         assert clean_context['known_at'] == '2026-11-01T00:00:00Z'
         assert 'archive_path' not in clean_context
+        assert clean_context['penalty'] == {'kind':'grid_places','value':5}
+        assert clean_context['url'] == 'https://www.fia.com/test-decision.pdf'
+        assert clean_context['source_sha256'] == 'a'*64
     quality = json.loads((root / 'quality.json').read_text())
     assert quality['sessions'][0]['quality_flags'] == ['partial']
     assert quality['calendar_sessions_without_publication'][0]['status'] == 'cancelled'

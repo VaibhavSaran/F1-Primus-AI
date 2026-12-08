@@ -1,5 +1,30 @@
 # Remote data inventory and local storage cleanup
 
+## December 7, 2026 status
+
+| Location | Verified scope | State |
+|---|---|---|
+| GCP live `20261207-v1` | 764 sessions; 115 in 2026, through December 6 | Active; checksum, database, classification and replay checks passed |
+| GCP private `deltas/20261207/` | 1,431 files, 1,654,757,095 bytes | Uploaded and verified; historical serving files reused |
+| GCP private `deltas/20261207-runtime/` | 17 model/snapshot/context/status payloads | Uploaded and verified; old historical study retained |
+| Kaggle weather | 8,834 rows, 153 windows | Published, downloaded and hash-verified |
+| Kaggle F1 | Version 5, 764 total / 115 in 2026; 67,729 2026 laps | Published; catalogue, manifests and sampled telemetry verified; card updated |
+| Local | New 15-session delta, metadata and evaluation artifacts | Partial local archive; not a full historical copy |
+
+The serving bucket is `f1-primus-ai-serving-us-central1`. Public dataset links
+remain below. Abu Dhabi measured session weather is present; independent ERA5
+is pending the December 12 UTC collector margin. Three small weather Parquet
+files (Brazil, Vegas, Qatar) were restored from SQL with their **exact original
+SHA256 hashes**, for export validation. The live reader uses SQL for weather.
+The old serving release remains for rollback. No new local bulk cleanup is
+authorized by this release: do not remove the new delta before Kaggle verification.
+
+The hosted TabFM checkpoint is absent; saved research receipts are retained.
+Do not describe cached older predictions as evidence that new TabFM inference
+has run. No credentials, chat histories or private model weights belong in Kaggle.
+
+## Previous verified inventory — November 15
+
 Recorded November 15, 2026, America/Chicago. Collection scope ends November 8,
 2026. Later weekends are not included. This document records verified releases;
 it does not claim gap-free telemetry or that every model input is populated.

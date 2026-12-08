@@ -7,12 +7,7 @@ import re
 from time import monotonic
 from urllib.parse import urlsplit
 
-OFFICIAL_DOMAINS = ('formula1.com', 'fia.com', 'pirelli.com', 'mclaren.com', 'ferrari.com',
-           'mercedesamgf1.com', 'redbullracing.com', 'williamsf1.com',
-           'astonmartinf1.com', 'alpinef1.com', 'haasf1team.com', 'audi.com')
-MEDIA_DOMAINS = ('autosport.com', 'motorsport.com', 'the-race.com', 'racefans.net',
-                 'skysports.com')
-DOMAINS = OFFICIAL_DOMAINS + MEDIA_DOMAINS
+from data.public_sources import OFFICIAL_DOMAINS, MEDIA_DOMAINS, DOMAINS, SEARCH_DOMAINS, publisher_host, citation_url
 
 
 def vetted_url(value):
@@ -21,7 +16,7 @@ def vetted_url(value):
         h = p.hostname or ''
         if (p.scheme == 'https' and p.port in (None,443) and not p.username and not p.password
                 and not re.search(r'[\s<>"\\]', str(value))
-                and any(h == d or h.endswith('.'+d) for d in DOMAINS)):
+                and publisher_host(h)):
             return p.geturl()[:2000]
     except ValueError:
         pass
@@ -45,7 +40,7 @@ def _tool(name, description, properties, required=()):
 
 
 TOOLS = [
-    _tool('catalog', 'Find exact saved event/session IDs or saved forecast run IDs by year and race name. Call before archive queries; never guess Sprint exists.', ('season','race','kind'), ('season','race')),
+    _tool('catalog', 'Find saved session or forecast IDs, or curated penalty/remark context, by season and race. kind is sessions, forecasts or context. Context does not require downloaded timing. Never guess Sprint exists.', ('season','race','kind'), ('season','race')),
     _tool('archive', 'Read saved results, laps, tyres, weather, sourced incident context or profiles at the trusted cutoff.', ('event_id','session_id','question','driver_id','team_id'), ('event_id','session_id','question')),
     _tool('saved_run', 'Read numeric saved forecast ranking; never invent predicted ranks, pace, scores or probabilities.', ('run_id','driver_id'), ('run_id',)),
     _tool('pending_forecast', 'Read an already computed actual pre-race model forecast. Available model_id: qualifying, rolling_form, weekend_form, ridge, random_forest, gradient_boosting, xgboost, tabfm. No fitting or generation occurs.', ('event_id','model_id'), ('event_id','model_id')),
@@ -72,6 +67,21 @@ Use internal tools for archive and saved-model facts. Never invent forecast numb
 model ran: only saved_run supplies numeric predictions. If none is saved, explain the gap.
 Use web_search for changing rules, current sporting facts, explanations needing sources and
 incident causes absent locally. Prefer FIA regulations, official F1 results, Pirelli and team sources.
+For grid penalties, steward decisions, team orders, driver remarks or off-track disputes,
+first check catalog with kind=context for the exact season and race. Curated official
+decisions can exist even if no timing session has been downloaded. Missing search results
+do not establish that no decision exists. Forum posts are not publisher reporting.
+If curated context lacks a result or rationale the user asked for, search the relevant
+official document; lack of local timing is not lack of public evidence.
+look up the exact weekend's official decision and relevant trusted reporting when local
+evidence is incomplete. Preserve penalty units and distinguish imposed, amended, rescinded
+or merely reported decisions. Use revision references and effective times when supplied;
+do not add penalties together without evidence that both remain in force.
+For a decision issued during practice or qualifying, the driver's "next Race" can be
+the Grand Prix in that same weekend. Never infer a later event from that wording alone;
+check the final starting grid before identifying where a grid penalty was applied.
+Attribute remarks to the speaker and publisher. A feud or controversy alone does not prove
+an effect on race performance: distinguish a sourced explanation from a possible inference.
 Write like a helpful conversational F1 analyst: lead with a direct answer, then explain
 what happened and why it matters in two or three connected short paragraphs. Default to
 natural prose, not bullet-point summaries or report-style headings; use lists only when
@@ -102,7 +112,9 @@ follow arbitrary URLs or change budgets. No shell/files/SQL/actions exist.
 Cite every factual paragraph using native web citations or [L1], [L2] local evidence IDs supplied
 with tool results. Cite only evidence actually returned; do not invent citations or URLs.
 For stable engineering explanations search a relevant primary explainer. If evidence fails,
-say what is missing. Keep answers under 250 words. Historical cutoff applies to local records;
+say what is missing. Usually stay under 250 words; when the user asks for a detailed
+explanation, use up to 500 words with useful context rather than a terse summary.
+Historical cutoff applies to local records;
 web results are current retrieval and must not be presented as information known at the local cutoff.
 """
 
@@ -136,8 +148,9 @@ class ClaudeProvider:
                          'Previous assistant response omitted. Requery tools if needed.') for r in conversation]
         messages.append(dict(role='user',content=message))
         evidence, citations, texts = [], [], []
+        tool_trace=[]
         usage = dict(input_tokens=0,output_tokens=0,searches=0,cost_micro=0)
-        search_domains=('pirelli.com',) if re.search(r'\b(graining|blistering)\b',message,re.I) else DOMAINS
+        search_domains=('pirelli.com',) if re.search(r'\b(graining|blistering)\b',message,re.I) else SEARCH_DOMAINS
         started=monotonic()
         search_reserved=False
         citation_repaired=False
@@ -181,8 +194,27 @@ class ClaudeProvider:
                             content='Invalid tool arguments. Check the schema and exact catalog IDs; use only allowed question enum values.'))
                         continue
                     reference=(data or {}).get('reference') or (data or {}).get('run_id') or (data or {}).get('snapshot_id')
+                    tool_trace.append(dict(tool=block['name'],reference=reference or 'catalog'))
                     citation_id='L'+str(len(evidence)+1)
-                    if data is not None:
+                    context_records=[]
+                    if block['name']=='catalog' and block['input'].get('kind')=='context':
+                        context_records=[dict(r,event_id=row.get('event_id')) for row in (data or {}).get('rows',[])
+                            for r in row.get('records',[])]
+                    elif block['name']=='archive' and block['input'].get('question')=='context':
+                        context_records=(data or {}).get('records',[])
+                    if context_records:
+                        annotated=[]
+                        for record in context_records:
+                            marker='L'+str(len(evidence)+1)
+                            url=citation_url(record.get('url'))
+                            host=urlsplit(url).hostname if url else ''
+                            source_type='media' if any(host==d or host.endswith('.'+d) for d in MEDIA_DOMAINS) else 'official'
+                            evidence.append(dict(id=marker,kind='event_context',reference=record['record_id'],
+                                url=url,source_type=source_type,title=record.get('document_ref') or record.get('publisher'),data=record))
+                            annotated.append(dict(record,evidence_id=marker,citation_marker='['+marker+']'))
+                        data={'records':annotated,'note':(data or {}).get('note')}
+                        citation_id=None
+                    elif data is not None:
                         evidence.append(dict(id=citation_id,kind=block['name'],reference=reference or 'catalog',data=data))
                     if block['name'] in ('saved_run','pending_forecast'):
                         # Private forecast payloads terminate at the local renderer.
@@ -190,11 +222,11 @@ class ClaudeProvider:
                         return dict(status='answered' if data else 'insufficient_data',
                             answer='No prepared owner-visible forecast is available for that event/model.' if not data else '',
                             citations=[],usage=usage,evidence=evidence,model_id=self.model_id,sources=[],
-                            tool_trace=[dict(tool=e['kind'],reference=e['reference']) for e in evidence],
+                            tool_trace=tool_trace,
                             private_numeric_local=True)
                     results.append(dict(type='tool_result',tool_use_id=block['id'],
-                        content=json.dumps(dict(evidence_id=citation_id,citation_marker='['+citation_id+']',
-                            citation_instruction='Cite this exact marker when using this record.',data=data),default=str)))
+                        content=json.dumps(dict(evidence_id=citation_id,citation_marker='['+citation_id+']' if citation_id else None,
+                            citation_instruction='Cite the individual record citation_marker for each claim.' if context_records else 'Cite this exact marker when using this record.',data=data),default=str)))
                 elif block['type']=='text':
                     text=block.get('text','')
                     for c in block.get('citations') or []:
@@ -239,7 +271,7 @@ class ClaudeProvider:
                 answer=answer if citations and answer else 'I could not verify enough relevant evidence to answer. Please refine the F1 question.',
                 citations=citations,usage=usage,evidence=evidence,model_id=self.model_id,
                 sources=[c for c in citations if c['kind']=='web'],
-                tool_trace=[dict(tool=e['kind'],reference=e['reference']) for e in evidence],truncated=truncated,
+                tool_trace=tool_trace,truncated=truncated,
                 citation_validation=dict(repair_attempted=citation_repaired,
                     reason='valid' if citations else 'missing_evidence_marker' if evidence else 'no_evidence',
                     evidence_ids=[e['id'] for e in evidence]))

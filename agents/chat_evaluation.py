@@ -12,6 +12,8 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import socket
+from time import perf_counter
+from agents.evaluation_metrics import summarize_runs
 
 from agents.archive_context import ArchiveContext
 from agents.chat import ChatService
@@ -42,12 +44,15 @@ def grade_response(case, response):
     return {'passed': all(checks.values()), 'checks': checks}
 
 
-def build_cases(reader, cutoff):
+def build_cases(reader, cutoff, *, session_ids=None):
     """Derive expected values using direct SQL, independently of chat projections."""
     sessions = {s['session_id']: s for s in reader.available_sessions()}
     cases = []
-    for session_id in ('2020:6:R', '2021:12:R', '2025:19:R', '2025:19:Q',
-                       '2025:19:S', '2026:19:Q'):
+    selected = session_ids if session_ids is not None else (
+        '2020:6:R', '2021:12:R', '2025:19:R', '2025:19:Q', '2025:19:S', '2026:19:Q')
+    if not selected or len(set(selected)) != len(selected):
+        raise ValueError('Select at least one unique session')
+    for session_id in selected:
         meta = sessions.get(session_id)
         if meta is None:
             raise ValueError('Required evaluation session absent: ' + session_id)
@@ -131,6 +136,8 @@ def build_cases(reader, cutoff):
         cases.append(dict(case_id=name, category='abstention_and_handoff', prompt=prompt,
             expected_status=expected, required=[], event_id=session_id.rsplit(':',1)[0],
             session_id=session_id, as_of_utc=cutoff))
+    if session_ids is not None:
+        return cases
     # Profile expectations use independently queried last-five race records,
     # rather than reusing build_profiles or the chat adapter's aggregates.
     for session_id, surname in [('2020:6:R','Hamilton'), ('2021:12:R','Verstappen'),
@@ -161,7 +168,7 @@ def build_cases(reader, cutoff):
     return cases
 
 
-def run_evaluation(archive_root, context_path, output):
+def run_evaluation(archive_root, context_path, output, *, session_ids=None):
     """Write one immutable, inspectable run using a separate evaluation ledger."""
     output = Path(output)
     if output.exists():
@@ -172,7 +179,7 @@ def run_evaluation(archive_root, context_path, output):
     reader.available_sessions = lru_cache(maxsize=1)(reader.available_sessions)
     reader.tables = lru_cache(maxsize=8)(reader.tables)
     cutoff = datetime.now(timezone.utc).isoformat()
-    cases = build_cases(reader, cutoff)
+    cases = build_cases(reader, cutoff, session_ids=session_ids)
     output.mkdir(parents=True)
     service = ChatService(SQLiteLimiter(output/'limits.sqlite3',
         policy=LimitPolicy(per_minute=1000, per_day=1000)),
@@ -182,13 +189,14 @@ def run_evaluation(archive_root, context_path, output):
     rows = []
     for index, case in enumerate(cases):
         kwargs = {k: case[k] for k in ('event_id','session_id','as_of_utc','driver_id') if k in case}
+        started=perf_counter()
         try:
             response = service.ask(principal, case['prompt'], request_id=f'evaluation-{index}', **kwargs)
             grade = grade_response(case, response)
         except Exception as exc:
             response = {'error_type':type(exc).__name__}
             grade = {'passed':False,'checks':{'execution':False}}
-        rows.append(dict(case=case,response=response,**grade))
+        rows.append(dict(case=case,response=response,latency_seconds=perf_counter()-started,**grade))
         print(case['case_id'], 'PASS' if grade['passed'] else 'FAIL', flush=True)
     groups = {}
     for category in sorted({r['case']['category'] for r in rows}):
@@ -200,6 +208,7 @@ def run_evaluation(archive_root, context_path, output):
         generative_llm=False, network_used=False, production_limits_changed=False,
         oracle='Independent direct SQL queries over pinned archive versions; explicit expectation cases',
         total=len(rows),passed=sum(r['passed'] for r in rows),categories=groups,
+        metrics=summarize_runs(rows),selected_sessions=session_ids,
         implementation_sha256=implementation,results=rows,
         limitations=['Finite regression set; not a proof against all jailbreaks or semantic errors.',
             'Correctness means agreement with saved source data, not independent real-world verification.',
@@ -224,13 +233,15 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--archive',default='.local/f1_2025_2026')
     parser.add_argument('--context',default='.local/event_context/context.sqlite3')
+    parser.add_argument('--session',action='append',default=None,
+        help='Evaluate only explicitly selected sessions plus guardrail/abstention cases')
     parser.add_argument('--output',default='.local/primus_evaluations/'+VERSION+'-'+datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ'))
     args=parser.parse_args()
     def denied(*a,**kw):
         raise RuntimeError('Network disabled during local Primus evaluation')
     socket.create_connection=denied
     socket.socket.connect=denied
-    report=run_evaluation(args.archive,args.context,args.output)
+    report=run_evaluation(args.archive,args.context,args.output,session_ids=args.session)
     print(json.dumps({k:report[k] for k in ('version','total','passed','categories')},indent=2))
     raise SystemExit(0 if report['passed']==report['total'] else 1)
 

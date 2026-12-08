@@ -1,5 +1,42 @@
 # Release status and remaining work
 
+## December 7, 2026 update
+
+The live site now serves `20261207-v1`: 764 sessions across 2020–2026, including
+115 for 2026 through Abu Dhabi on December 6. The 1.65 GB data delta passed all
+1,431 file hashes and SQLite integrity/foreign-key checks. Three new frozen
+research snapshots and four fitted model artifacts were added separately.
+The new image and data were activated together with rollback retained. Public
+browser checks confirmed Abu Dhabi classification and replay playback with
+advancing clock, standings and measured weather. Live chat also returned a
+conversational answer about Camara's Qatar grid penalty with direct FIA links,
+correctly allowing same-weekend next-race application. This was a seen-case
+smoke check, not an additional holdout measurement. Data remains read on demand.
+
+The final local software suite passed **964 tests, with 5 skipped**. Repository
+hygiene found no credential/path findings. Seven models/baselines passed 21
+model-event forecast flow checks locally and again in the hosted image against
+the deployed release. Those forecasts remain research outputs with degraded
+input-coverage flags; passing the flow does not make them validated predictions.
+TabFM's new-race inference is not ready:
+the hosted serving/state mounts contain saved receipts but no model checkpoint.
+Previously saved TabFM results remain separate from new inference capability.
+
+The weather Kaggle update is published and hash-verified: 8,834 rows / 153 windows.
+Abu Dhabi ERA5 remains pending until the collector's December 12 UTC margin.
+F1 Kaggle Version 5 is published and remotely verified: 764 total sessions,
+115 in 2026 and 67,729 2026 lap records. The new catalogue, manifests and sampled
+car/position data passed hash and integrity checks; all six older yearly manifests
+and sampled position files remain available and unchanged. The updated data card
+was read back and verified, retaining the owner-selected licence. Source changes
+are on local main for review, without a Git commit or push.
+
+See [evaluation evidence](evaluations/season-end-2026/README.md) for the measured
+agent/model results, failures and scope. The following sections describe the
+previous November release and remain as dated history.
+
+## November release record
+
 Data scope through November 8, 2026. Public-access and data-repair review November 10, 2026;
 F1 Kaggle publication rechecked and weather update verified November 15, 2026,
 America/Chicago.

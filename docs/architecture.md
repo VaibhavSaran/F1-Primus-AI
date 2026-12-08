@@ -4,6 +4,22 @@ Primus F1 is a Streamlit application over a versioned archive, cutoff-bound mode
 
 ## System map
 
+Season-end sporting context records can carry a source-linked structured
+penalty: amount and unit, application scope, effective time and revision or
+superseded-source reference. Official decisions remain distinct from attributed
+team statements and media reporting. The agent's context catalogue is available
+independently of timing-stream completeness, so a sparse practice session does
+not hide its official explanation. Individual cited records retain vetted public
+URLs; a bounded source projection is sent to the provider, with fixed read-only
+tools and cutoff checks. Neither the catalogue nor web search supplies arbitrary
+SQL or executable code.
+
+Offline deterministic checks, live-provider integration attempts, manual
+fact/citation review and numerical model evaluation are separate evidence paths.
+Their ledgers and research results do not reset production quotas or expose
+visitor chat histories. See the [season-end protocol](evaluations/season-end-2026/README.md)
+for reproducibility details and measured failure cases.
+
 ```mermaid
 flowchart TB
   subgraph external[External evidence and optional services]

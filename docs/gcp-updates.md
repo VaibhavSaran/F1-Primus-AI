@@ -1,5 +1,32 @@
 # Updating the personal GCP deployment
 
+## Current release — December 7, 2026
+
+The active serving release is `/srv/primus/releases/20261207-v1`. It reuses the
+historical serving files and overlays the verified 1.65 GB season-end delta,
+three new research snapshots, four fitted model artifacts and curated context.
+It contains 764 sessions, including 115 in 2026 through the December 6 race,
+and 8,834 independent hourly weather observations. Abu Dhabi ERA5 remains pending;
+measured session weather is available. See [the inventory](remote-data-inventory.md).
+
+The release was activated with image
+`sha256:c0b9dd64d86e217865b866ced82c160d725b4851979ed84f0554cabab62e6d9f`.
+The previous release and launcher backup remain available for rollback. Actual
+hosted forecast checks passed for seven models/baselines across three events;
+input-coverage warnings remain. New TabFM inference has not run because the
+checkpoint is absent; old saved receipts are not proof of new-model readiness.
+
+Code and data have separate publication paths. A push to `main` runs verification
+and then the existing GitHub deployment workflow; it builds an immutable image
+and calls `deploy/personal-vm.sh` through IAP, with health-check rollback.
+It retains the serving-release pointer and persistent user state. Bulk data,
+models and credentials are not committed to Git or baked into the application
+image. Data releases require separate upload/hash/database checks and
+pointer activation. A later image deployment does not replace the serving
+archive with the developer's partial local copy.
+
+## Deployment arrangement
+
 The custom domain uses the publicly accessible `primus-domain-gateway` Cloud Run
 service, which forwards to the application on Compute Engine `primus-personal`
 in `us-central1-a`. The application reads its serving release from persistent

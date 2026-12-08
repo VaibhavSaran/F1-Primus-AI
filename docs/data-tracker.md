@@ -3,6 +3,40 @@
 Remote release locations, verification hashes, local cleanup scope and restoration
 instructions are maintained in [remote-data-inventory.md](remote-data-inventory.md).
 
+## December 7 season-end update
+
+The live GCP release `20261207-v1` contains **764 pinned sessions**, including
+**115 sessions for 2026** through the December 6 Abu Dhabi Grand Prix. All 15
+FP1/FP2/FP3/qualifying/race sessions from Las Vegas, Qatar and Abu Dhabi were
+downloaded. Required channels are available for those sessions, with retained
+per-driver quality warnings. Las Vegas FP1 has only 18 lap records: official
+reports describe rain-limited exploratory running with no official timed laps.
+Sparse coverage here does not establish a failed download.
+
+The separate [Kaggle weather dataset](https://www.kaggle.com/datasets/vaibhavsaran/circuit-window-hourly-weather-2020-2026)
+is updated and remotely hash-verified at **8,834 hourly observations / 153 event
+windows**. Las Vegas adds 59 and Qatar adds 58. Abu Dhabi independent ERA5 is
+pending the collector's December 12 UTC eligibility margin. Measured Abu Dhabi
+session weather is already present; reanalysis and issued forecasts are distinct.
+
+Kaggle F1 **Version 5 is published and remotely verified**, containing 764 sessions
+overall and 115 sessions / 67,729 lap records in the refreshed 2026 package.
+Manifest and catalogue hashes, SQLite integrity and foreign keys, car/position
+samples from each new race, and all six older yearly manifests plus position
+samples passed verification. The previous 2020–2025 archives remain unchanged.
+The updated data card was read back and verified; the owner-selected licence
+was retained. These checks do not establish gap-free telemetry.
+
+Sixty-four official FIA documents and four attributed team/media statements
+were added to curated context, plus an official weather-limited FP1 explanation.
+Structured penalties preserve units, scope, publication/retrieval times and
+revision references. Abu Dhabi classification is retained as published with
+McLaren's notice of intention to appeal recorded; no later resolution is implied.
+
+See [season-end evaluation](evaluations/season-end-2026/README.md) for measured
+agent checks, model comparisons and their limitations. Older entries below are
+dated history and do not supersede this status.
+
 ## November 15 weather publication
 
 The separate Kaggle weather dataset now contains **8,717 hourly ERA5 observations

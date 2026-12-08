@@ -6,6 +6,16 @@ Primus AI is the home page and the F1 question-answering interface. The default 
 
 Ask a question and inspect its evidence. **Internal data** identifies saved local records; linked web citations identify retrieved sources. Expand **Additional context** to bind a race/session, attach a saved snapshot or forecast, or focus a driver. Binding is optional. Explicit questions that contradict a binding should be refined or unbound rather than silently answered for another race.
 
+Season-end context includes structured FIA penalties, their units and next-race
+application scope, revisions and attributed team/media remarks. A qualifying
+decision's “next race” can be that weekend's Grand Prix. Answers must distinguish
+an imposed penalty, a formal appeal notice and a resolved appeal. Media accounts
+of disputes do not establish that a feud caused a race outcome. Each local
+context citation can link directly to its vetted official or media source;
+unrelated forum/community hosts are excluded. See the
+[December evaluation](../evaluations/season-end-2026/README.md) for measured
+coverage and remaining factual/citation failures.
+
 Answers default to short conversational paragraphs, with official and media
 attribution woven into the explanation. Lists are used when the request needs
 them. Previously saved messages retain their original wording.

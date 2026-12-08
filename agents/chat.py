@@ -354,9 +354,32 @@ class ChatService:
     def _catalog(self, principal, arguments, cutoff):
         season, race, kind = arguments.get('season'), arguments.get('race'), arguments.get('kind', 'sessions')
         if (not isinstance(season,str) or not re.fullmatch(r'(?:19|20)\d{2}',season)
-                or not isinstance(race,str) or len(race)>100 or kind not in {'sessions','forecasts'}):
+                or not isinstance(race,str) or len(race)>100 or kind not in {'sessions','forecasts','context'}):
             raise ValueError('invalid catalog scope')
         words = _race_words(race)
+        if kind == 'context':
+            from data.public_sources import citation_url
+            adapter = self.archive_context
+            if adapter is None or adapter.context_store is None or not adapter.reader.db_path.is_file():
+                return {'rows':[], 'note':'No curated context store is configured.'}
+            with adapter.reader._connect() as db:
+                events = db.execute('SELECT event_id,event_name FROM events WHERE season=?', (int(season),)).fetchall()
+            rows=[]
+            for event_id,event_name in events:
+                if words and not words & _race_words(event_name):
+                    continue
+                records=adapter.context_store.read(event_id=event_id,as_of=cutoff.isoformat())
+                records=[r for r in records if r['evidence_kind'] != 'archive_result']
+                records.sort(key=lambda r:(r['evidence_kind']=='official_decision',r['known_at']),reverse=True)
+                if records:
+                    fields=('record_id','summary','session_id','driver_id','driver_name','publisher','evidence_kind',
+                        'assertion_kind','status','penalty','document_ref','effective_at','application_scope',
+                        'known_at','published_at','review_status','supersedes_record_id')
+                    rows.append(dict(event_id=event_id,event_name=event_name,
+                        records=[dict({k:r.get(k) for k in fields},url=citation_url(r.get('url')))
+                            for r in records[:24]]))
+            return {'rows':rows[:6], 'reference':'curated-context-'+season,
+                'note':'Source-backed context at local knowledge cutoff; does not imply timing coverage or a permanently settled decision.'}
         # Only fixed projections from the trusted adapter; no model-supplied SQL.
         sessions = self.archive_context.reader.available_sessions() if self.archive_context else []
         matching = [s for s in sessions if str(s['season']) == season and

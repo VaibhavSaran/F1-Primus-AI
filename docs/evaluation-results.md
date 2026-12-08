@@ -5,6 +5,15 @@ checks**. A passing software test is not a prediction-accuracy metric. Results
 below describe recorded local experiments; a clean checkout does not include
 their private input archives/checkpoints or reproduce the tables automatically.
 
+## December 7 season-end checks
+
+See [the season-end protocol and evidence](evaluations/season-end-2026/README.md)
+for 52 deterministic checks, a separately reviewed live-provider run, and a
+three-race retrospective comparison. The provider run scored 19/20 required-fact
+answers and 18/20 grounded required-fact answers, across ten factual questions
+attempted twice. Substantive median latency was 6.54 seconds. These small-sample
+results do not replace the historical study below or establish production SLAs.
+
 ## Active model comparison
 
 The canonical active study contains 109 matched, eligible development races
